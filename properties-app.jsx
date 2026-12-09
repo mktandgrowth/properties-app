@@ -1014,7 +1014,7 @@ function IsidoraChat({ onClose, onApplyFilters }) {
   const [answers, setAnswers] = useState({});
   const [msgs, setMsgs] = useState([
     { from: "isi", text: "¡Hola! Soy Isidora 👋 tu asesora de compra de C2C." },
-    { from: "isi", text: "Contame en 30 segundos qué buscás y te muestro las mejores opciones." },
+    { from: "isi", text: "Cuéntame en 30 segundos qué buscas y te muestro las mejores opciones." },
   ]);
   const listRef = useRef(null);
   useEffect(() => {
@@ -1036,7 +1036,7 @@ function IsidoraChat({ onClose, onApplyFilters }) {
   const questions = [
     {
       key: "operacion",
-      text: "¿Buscás para comprar o para arrendar?",
+      text: "¿Buscas para comprar o para arrendar?",
       options: [
         { label: "🏷️ Comprar", value: "venta" },
         { label: "🔑 Arrendar", value: "arriendo" },
@@ -1095,7 +1095,7 @@ function IsidoraChat({ onClose, onApplyFilters }) {
       ].filter(Boolean).join(" · ");
       setTimeout(() => {
         pushIsi(`Listo, buscando ${a.operacion === 'arriendo' ? 'para arriendo' : 'para comprar'}: ${summary}`);
-        setTimeout(() => pushIsi("Filtré el feed con tus preferencias. Deslizá abajo para ver las propiedades que coinciden 👇"), 700);
+        setTimeout(() => pushIsi("Filtré el feed con tus preferencias. Desliza abajo para ver las propiedades que coinciden 👇"), 700);
       }, 300);
       setAnswers(a => ({ ...a, _applied: true }));
       // Aplicar los filtros al feed en el componente padre
@@ -1273,7 +1273,7 @@ function ChatTextInput({ placeholder, onSend }) {
         value={val}
         onChange={e => setVal(e.target.value)}
         onKeyDown={e => { if (e.key === "Enter") { onSend(val); setVal(""); } }}
-        placeholder={placeholder || "Escribí tu respuesta…"}
+        placeholder={placeholder || "Escribe tu respuesta…"}
         style={{
           flex: 1, padding: "10px 12px", borderRadius: 999,
           background: C.brandWash, border: `1px solid ${C.line}`,
@@ -1426,7 +1426,7 @@ function Header({sub,onNotif,onOpenAsesor,onSearch}) {
               <span style={{fontSize:18,lineHeight:1}}>🎬</span>
               <div>
                 <div style={{fontFamily:Fs,fontSize:14,fontWeight:500,color:C.ink}}>Editor de videos</div>
-                <div style={{fontSize:10.5,color:C.muted,fontFamily:Fb,marginTop:2}}>Armá tu reel y descargalo</div>
+                <div style={{fontSize:10.5,color:C.muted,fontFamily:Fb,marginTop:2}}>Arma tu reel y descárgalo</div>
               </div>
             </a>
           </div>
@@ -3055,7 +3055,7 @@ async function uploadToStorage(bucket, file, userId, extHint) {
   // Size check
   if (file?.size && file.size > MAX_UPLOAD_BYTES) {
     const mb = (file.size / 1024 / 1024).toFixed(1);
-    throw new Error(`Archivo muy grande (${mb}MB). Máximo 50MB. Probá comprimirlo con HandBrake o reducir la duración.`);
+    throw new Error(`Archivo muy grande (${mb}MB). Máximo 50MB. Prueba comprimirlo con HandBrake o reducir la duración.`);
   }
   let ext = extHint || "";
   if (!ext && file?.name) ext = (file.name.split(".").pop() || "").toLowerCase();
@@ -3254,14 +3254,14 @@ async function analyzeMedia(url, isVideo) {
   const good = [];
 
   // Brightness
-  if (avgBrightness < 55) issues.push({k:"dark", t:"Foto muy oscura — buscá luz natural o agregá iluminación", sev:"high"});
-  else if (avgBrightness < 80) issues.push({k:"dim", t:"Iluminación débil — abrí cortinas o esperá mejor luz", sev:"low"});
-  else if (avgBrightness > 230) issues.push({k:"overexp", t:"Sobreexpuesta — evitá contraluz fuerte", sev:"low"});
+  if (avgBrightness < 55) issues.push({k:"dark", t:"Foto muy oscura — busca luz natural o agrega iluminación", sev:"high"});
+  else if (avgBrightness < 80) issues.push({k:"dim", t:"Iluminación débil — abre cortinas o espera mejor luz", sev:"low"});
+  else if (avgBrightness > 230) issues.push({k:"overexp", t:"Sobreexpuesta — evita contraluz fuerte", sev:"low"});
   else good.push({k:"light", t:"Iluminación adecuada"});
 
   // Sharpness — variance thresholds tuned for typical phone photos
-  if (sharpness < 80) issues.push({k:"blur", t:"Foto borrosa — estabilizá la cámara con ambas manos", sev:"high"});
-  else if (sharpness < 200) issues.push({k:"soft", t:"Algo borrosa — esperá un segundo antes de disparar", sev:"low"});
+  if (sharpness < 80) issues.push({k:"blur", t:"Foto borrosa — estabiliza la cámara con ambas manos", sev:"high"});
+  else if (sharpness < 200) issues.push({k:"soft", t:"Algo borrosa — espera un segundo antes de disparar", sev:"low"});
   else good.push({k:"focus", t:"Bien enfocada y nítida"});
 
   // Resolution
@@ -3742,7 +3742,7 @@ function Sell({onPublish, goTo, draftKey="sell_draft_v1", onDraftChange, me}) {
         <div style={{marginBottom:14}}>
           <label style={lbl}>ROL del SII <span style={{textTransform:"none",fontWeight:400,letterSpacing:"0",color:C.subtle,marginLeft:4}}>(opcional)</span></label>
           <input type="text" placeholder="Ej: 1234-5" value={form.rol} onChange={e=>setForm({...form,rol:e.target.value})} style={inp}/>
-          <p style={{margin:"5px 0 0",fontSize:10.5,color:C.subtle,fontFamily:Fb,fontWeight:400,fontStyle:"italic"}}>Rol de avalúo fiscal. Lo encontrás en el último pago de contribuciones.</p>
+          <p style={{margin:"5px 0 0",fontSize:10.5,color:C.subtle,fontFamily:Fb,fontWeight:400,fontStyle:"italic"}}>Rol de avalúo fiscal. Lo encuentras en el último pago de contribuciones.</p>
         </div>
 
         {/* País / Comuna / Región / Sector — comuna primero (con autocomplete), región se autocompleta */}
@@ -3851,7 +3851,7 @@ function Sell({onPublish, goTo, draftKey="sell_draft_v1", onDraftChange, me}) {
         <div style={{marginBottom:14}}>
           <label style={lbl}>Número de contacto *</label>
           <input type="tel" placeholder="+56 9 8765 4321" value={form.contactWa||""} onChange={e=>setForm({...form,contactWa:e.target.value})} style={inp}/>
-          <p style={{margin:"5px 0 0",fontSize:10.5,color:C.subtle,fontFamily:Fb,fontWeight:400,fontStyle:"italic"}}>{me?.wa && form.contactWa===me.wa ? "Usando tu WhatsApp del perfil. Podés cambiarlo solo para esta propiedad." : "Los interesados van a contactarte por WhatsApp a este número."}</p>
+          <p style={{margin:"5px 0 0",fontSize:10.5,color:C.subtle,fontFamily:Fb,fontWeight:400,fontStyle:"italic"}}>{me?.wa && form.contactWa===me.wa ? "Usando tu WhatsApp del perfil. Puedes cambiarlo solo para esta propiedad." : "Los interesados van a contactarte por WhatsApp a este número."}</p>
         </div>
 
         {/* Superficies dinámicas por tipo */}
@@ -4065,7 +4065,7 @@ function Sell({onPublish, goTo, draftKey="sell_draft_v1", onDraftChange, me}) {
           <div style={{borderRadius:14,border:`2px dashed ${C.line}`,padding:30,marginBottom:14,textAlign:"center",aspectRatio:"16/10",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:8,background:C.surface}}>
             <Icon name="camera" size={36} color={C.subtle} stroke={1.4}/>
             <p style={{margin:0,fontSize:13,color:C.muted,fontFamily:Fb,fontWeight:500}}>Sin portada todavía</p>
-            <p style={{margin:0,fontSize:11,color:C.subtle,fontFamily:Fb,fontWeight:400,fontStyle:"italic"}}>Subí una foto o capturá un frame del video</p>
+            <p style={{margin:0,fontSize:11,color:C.subtle,fontFamily:Fb,fontWeight:400,fontStyle:"italic"}}>Sube una foto o captura un frame del video</p>
           </div>
         )}
 
@@ -4102,7 +4102,7 @@ function Sell({onPublish, goTo, draftKey="sell_draft_v1", onDraftChange, me}) {
             </div>
             <div style={{flex:1,minWidth:0}}>
               <div style={{fontSize:13,fontWeight:500,color:C.ink,fontFamily:Fb}}>Capturar del video</div>
-              <div style={{fontSize:10.5,color:C.muted,fontFamily:Fb,fontWeight:400,marginTop:2}}>Usá un frame de tu video como portada</div>
+              <div style={{fontSize:10.5,color:C.muted,fontFamily:Fb,fontWeight:400,marginTop:2}}>Usa un frame de tu video como portada</div>
             </div>
             <Icon name="arrowRight" size={15} color={C.muted} stroke={1.6}/>
           </button>
@@ -4170,7 +4170,7 @@ function Sell({onPublish, goTo, draftKey="sell_draft_v1", onDraftChange, me}) {
               ) : (
                 <div style={{height:160,borderRadius:12,background:"#FCEEDC",border:"1px solid #E8B996",display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>
                   <Icon name="sparkle" size={15} color="#A6601C" stroke={1.7}/>
-                  <span style={{fontSize:11.5,color:"#A6601C",fontFamily:Fb,fontWeight:500}}>Falta portada — volvé al paso 4</span>
+                  <span style={{fontSize:11.5,color:"#A6601C",fontFamily:Fb,fontWeight:500}}>Falta portada — vuelve al paso 4</span>
                 </div>
               )}
             </div>
@@ -4214,7 +4214,7 @@ function Sell({onPublish, goTo, draftKey="sell_draft_v1", onDraftChange, me}) {
           return true;
         };
         const stepInvalidMsg = () => {
-          if (step===4) return "Elegí una portada antes de continuar";
+          if (step===4) return "Elige una portada antes de continuar";
           return "";
         };
         const valid = stepValid();
@@ -4756,7 +4756,7 @@ function Profile({props,allProps,subTab,setSubTab,onGoTo,initialPanel,clearPanel
 
       {panel==="ayuda" && <Sheet title="Centro de ayuda" onClose={()=>setPanel(null)}>
         {[
-          {q:"¿Cómo publico una propiedad?",a:"Andá a Publicar en el menú superior y completá los 3 pasos: datos, video y precio. Te guiamos foto por foto y video por video."},
+          {q:"¿Cómo publico una propiedad?",a:"Ve a Publicar en el menú superior y completa los 3 pasos: datos, video y precio. Te guiamos foto por foto y video por video."},
           {q:"¿Es gratis publicar?",a:"Sí. El plan Gratis te permite hasta 3 publicaciones activas. Próximamente lanzamos el plan Premium con más funcionalidades."},
           {q:"¿Cómo funciona la coordinación de visitas?",a:"En tu perfil defines tus días y horarios disponibles. Cuando un comprador interesado quiere visitar, cruzamos las dos agendas automáticamente."},
           {q:"¿Mis datos están seguros?",a:"Sí. Tu información personal solo se comparte con interesados verificados. Tu número de WhatsApp solo aparece cuando confirmas el contacto."},
@@ -4780,7 +4780,7 @@ function Profile({props,allProps,subTab,setSubTab,onGoTo,initialPanel,clearPanel
       </Sheet>}
 
       {panel==="logout" && <Sheet title="Cerrar sesión" onClose={()=>setPanel(null)}>
-        <p style={{margin:"0 0 22px",fontSize:14,color:C.text,fontFamily:Fb,fontWeight:400,lineHeight:1.55,textAlign:"center"}}>¿Estás segura que querés cerrar tu sesión en C2C?</p>
+        <p style={{margin:"0 0 22px",fontSize:14,color:C.text,fontFamily:Fb,fontWeight:400,lineHeight:1.55,textAlign:"center"}}>¿Estás segura que quieres cerrar tu sesión en C2C?</p>
         <div style={{display:"flex",gap:10}}>
           <button onClick={()=>setPanel(null)} style={{flex:1,padding:14,borderRadius:12,background:C.surface,border:`1px solid ${C.line}`,color:C.ink,fontSize:13,fontWeight:500,cursor:"pointer",fontFamily:Fb}}>Cancelar</button>
           <button onClick={async ()=>{setPanel(null); if(supabase){await supabase.auth.signOut();}}} style={{flex:1,padding:14,borderRadius:12,background:C.terracotta,border:"none",color:C.surface,fontSize:13,fontWeight:500,cursor:"pointer",fontFamily:Fb}}>Sí, salir</button>
@@ -4986,7 +4986,7 @@ function Profile({props,allProps,subTab,setSubTab,onGoTo,initialPanel,clearPanel
                 <input value={epf.title} onChange={e=>setEpf({...epf,title:e.target.value})} style={{display:"block",width:"100%",marginTop:6,padding:"11px 13px",borderRadius:10,background:C.surface,border:`1px solid ${C.line}`,color:C.ink,fontSize:13,fontFamily:Fb,fontWeight:400,outline:"none",boxSizing:"border-box"}}/>
               </div>
               <div><label style={{fontSize:10,color:C.muted,fontFamily:Fb,fontWeight:500,letterSpacing:"0.1em",textTransform:"uppercase"}}>Ubicación</label>
-                <input value={epf.loc} onChange={e=>setEpf({...epf,loc:e.target.value})} placeholder="Dejala en blanco para no cambiarla" style={{display:"block",width:"100%",marginTop:6,padding:"11px 13px",borderRadius:10,background:C.surface,border:`1px solid ${C.line}`,color:C.ink,fontSize:13,fontFamily:Fb,fontWeight:400,outline:"none",boxSizing:"border-box"}}/>
+                <input value={epf.loc} onChange={e=>setEpf({...epf,loc:e.target.value})} placeholder="Déjala en blanco para no cambiarla" style={{display:"block",width:"100%",marginTop:6,padding:"11px 13px",borderRadius:10,background:C.surface,border:`1px solid ${C.line}`,color:C.ink,fontSize:13,fontFamily:Fb,fontWeight:400,outline:"none",boxSizing:"border-box"}}/>
               </div>
               <div style={{display:"flex",gap:8,alignItems:"flex-end"}}>
                 <div style={{flex:0.4}}><label style={{fontSize:10,color:C.muted,fontFamily:Fb,fontWeight:500,letterSpacing:"0.1em",textTransform:"uppercase"}}>Moneda</label>
@@ -5072,7 +5072,7 @@ function TopBarDesktop({active,go,onNotif,onOpenAsesor,onSearch}) {
               <span style={{fontSize:20,lineHeight:1}}>🎬</span>
               <div>
                 <div style={{fontFamily:Fs,fontSize:16,fontWeight:500,color:C.ink}}>Editor de videos</div>
-                <div style={{fontSize:11,color:C.muted,fontFamily:Fb,marginTop:2}}>Armá tu reel con IA y descargalo</div>
+                <div style={{fontSize:11,color:C.muted,fontFamily:Fb,marginTop:2}}>Arma tu reel con IA y descárgalo</div>
               </div>
             </a>
           </div>
@@ -5207,7 +5207,7 @@ function AuthScreen({ onAuthed, onGuest }) {
         if (data?.session) {
           onAuthed && onAuthed();
         } else {
-          setInfo("Cuenta creada. Iniciá sesión para continuar.");
+          setInfo("Cuenta creada. Inicia sesión para continuar.");
           setMode("login");
         }
       } else {
@@ -5247,7 +5247,7 @@ function AuthScreen({ onAuthed, onGuest }) {
         </div>
 
         <h2 style={{margin:"0 0 4px",fontSize:18,fontWeight:400,color:C.ink,fontFamily:Fs,letterSpacing:"-0.01em"}}>{mode==="signup"?"Crear cuenta":"Iniciar sesión"}</h2>
-        <p style={{margin:"0 0 18px",fontSize:12,color:C.muted,fontFamily:Fb,fontWeight:400,lineHeight:1.45}}>{mode==="signup"?"Sumate a properties y publicá tu propiedad en minutos.":"Bienvenida de vuelta."}</p>
+        <p style={{margin:"0 0 18px",fontSize:12,color:C.muted,fontFamily:Fb,fontWeight:400,lineHeight:1.45}}>{mode==="signup"?"Súmate a properties y publica tu propiedad en minutos.":"Bienvenida de vuelta."}</p>
 
         <form onSubmit={submit}>
           {mode==="signup" && (
@@ -5296,9 +5296,9 @@ function AuthScreen({ onAuthed, onGuest }) {
 
         <div style={{marginTop:18,paddingTop:14,borderTop:`1px solid ${C.lineSoft}`,textAlign:"center"}}>
           <p style={{margin:0,fontSize:11.5,color:C.muted,fontFamily:Fb,fontWeight:400}}>
-            {mode==="signup" ? "¿Ya tenés cuenta?" : "¿Primera vez en C2C?"}
+            {mode==="signup" ? "¿Ya tienes cuenta?" : "¿Primera vez en C2C?"}
             <button onClick={()=>{setMode(mode==="signup"?"login":"signup");setErr("");setInfo("");}} style={{marginLeft:5,background:"none",border:"none",cursor:"pointer",color:C.brand,fontFamily:Fb,fontWeight:600,fontSize:11.5}}>
-              {mode==="signup" ? "Iniciá sesión" : "Crear cuenta"}
+              {mode==="signup" ? "Inicia sesión" : "Crear cuenta"}
             </button>
           </p>
         </div>
@@ -5472,7 +5472,7 @@ function MainApp({ authProfile, setAuthProfile, isGuest, onExitGuest }) {
   // "todavía no llegó la respuesta" de "no hay nada publicado".
   const [loadingProps,setLoadingProps]=useState(!!supabase);
   // Toast de bienvenida: si llegaste desde greatdeal-app (?justPublished=<id>),
-  // celebrá que la propiedad ya está publicada + abrir directo tu reel.
+  // celebra que la propiedad ya está publicada + abrir directo tu reel.
   useEffect(() => {
     if (justPublishedId) {
       setToast("🎉 ¡Tu propiedad ya está publicada!");
@@ -5634,7 +5634,7 @@ function MainApp({ authProfile, setAuthProfile, isGuest, onExitGuest }) {
       try {
         await navigator.share({
           title: p.title || "Propiedad en C2C",
-          text: p.title ? `${p.title} — ${p.cur} ${fmt(p.price)}` : "Mirá esta propiedad en C2C",
+          text: p.title ? `${p.title} — ${p.cur} ${fmt(p.price)}` : "Mira esta propiedad en C2C",
           url: link,
         });
         return;                     // compartido: sin toast, la hoja ya dio feedback
@@ -5744,7 +5744,7 @@ function MainApp({ authProfile, setAuthProfile, isGuest, onExitGuest }) {
     const wa = signupWa.trim();
     if (!name) { setSignupError("Falta tu nombre"); return; }
     const waDigits = wa.replace(/\D/g,"");
-    if (waDigits.length < 8) { setSignupError("Ingresá un WhatsApp válido"); return; }
+    if (waDigits.length < 8) { setSignupError("Ingresa un WhatsApp válido"); return; }
     setSignupLoading(true);
     try {
       const r = await fetch("https://greatdeal-api.onrender.com/api/profile/upsert", {
@@ -5774,7 +5774,7 @@ function MainApp({ authProfile, setAuthProfile, isGuest, onExitGuest }) {
         else if (target && target.includes("publicar")) setTab("sell");
       }, 300);
     } catch (e) {
-      setSignupError("Error de conexión — reintentá");
+      setSignupError("Error de conexión — reintenta");
       setSignupLoading(false);
     }
   };
@@ -5909,7 +5909,7 @@ function MainApp({ authProfile, setAuthProfile, isGuest, onExitGuest }) {
                   if (patch.desc !== undefined) dbPatch.description = patch.desc;
                   // El feed público ya no pide `loc`, así que el formulario de
                   // edición lo abre vacío. Vacío significa "no la tocó", no
-                  // "borrala": si lo mandáramos tal cual, cualquier edición de
+                  // "bórrala": si lo mandáramos tal cual, cualquier edición de
                   // precio o título borraría la dirección guardada.
                   if (patch.loc) dbPatch.loc = patch.loc;
                   const { error } = await supabase.from("properties").update(dbPatch).eq("id", id);
@@ -5925,7 +5925,7 @@ function MainApp({ authProfile, setAuthProfile, isGuest, onExitGuest }) {
                   const { error } = await supabase.from("properties").delete().eq("id", id);
                   if (error) {
                     console.error("Delete failed", error);
-                    showToast("Error al eliminar — volvé a cargar la app");
+                    showToast("Error al eliminar — vuelve a cargar la app");
                     return;
                   }
                 }
@@ -5949,7 +5949,7 @@ function MainApp({ authProfile, setAuthProfile, isGuest, onExitGuest }) {
         <UserCornerBadge me={me} onClick={()=>go("profile")} />
 
         {/* Toast feedback */}
-        {loadError && <div style={{position:"fixed",top:0,left:"50%",transform:"translateX(-50%)",width:"100%",maxWidth:430,padding:"10px 16px",background:C.terracotta,color:C.surface,fontSize:12.5,fontFamily:Fb,fontWeight:500,textAlign:"center",zIndex:500,boxSizing:"border-box",letterSpacing:"0.01em"}}>No pudimos cargar las propiedades, recargá la página</div>}
+        {loadError && <div style={{position:"fixed",top:0,left:"50%",transform:"translateX(-50%)",width:"100%",maxWidth:430,padding:"10px 16px",background:C.terracotta,color:C.surface,fontSize:12.5,fontFamily:Fb,fontWeight:500,textAlign:"center",zIndex:500,boxSizing:"border-box",letterSpacing:"0.01em"}}>No pudimos cargar las propiedades, recarga la página</div>}
         {toast && <div style={{position:"fixed",bottom:96,left:"50%",transform:"translateX(-50%)",padding:"10px 18px",borderRadius:999,background:C.ink,color:C.surface,fontSize:12.5,fontFamily:Fb,fontWeight:500,boxShadow:"0 8px 24px rgba(28,26,23,0.3)",zIndex:400,animation:"toastIn 0.2s ease",letterSpacing:"0.01em",pointerEvents:"none"}}>{toast}</div>}
 
         {/* Sell draft navigation guard */}
@@ -5960,7 +5960,7 @@ function MainApp({ authProfile, setAuthProfile, isGuest, onExitGuest }) {
                 <Icon name="sparkle" size={22} color="#A6601C" stroke={1.7}/>
               </div>
               <h3 style={{margin:"0 0 6px",fontSize:17,fontWeight:500,color:C.ink,fontFamily:Fb}}>¿Salir de Publicar?</h3>
-              <p style={{margin:"0 0 14px",fontSize:13,color:C.text,fontFamily:Fb,fontWeight:400,lineHeight:1.5}}>Tienes una propiedad en proceso. Tu <strong style={{color:C.forest}}>borrador queda guardado</strong> automáticamente — podés volver cuando quieras y seguir donde dejaste.</p>
+              <p style={{margin:"0 0 14px",fontSize:13,color:C.text,fontFamily:Fb,fontWeight:400,lineHeight:1.5}}>Tienes una propiedad en proceso. Tu <strong style={{color:C.forest}}>borrador queda guardado</strong> automáticamente — puedes volver cuando quieras y seguir donde dejaste.</p>
               <div style={{display:"flex",gap:8}}>
                 <button onClick={()=>setNavConfirm(null)} style={{flex:1,padding:12,borderRadius:11,background:C.surface,border:`1px solid ${C.line}`,color:C.text,fontSize:12.5,fontWeight:500,cursor:"pointer",fontFamily:Fb}}>Seguir editando</button>
                 <button onClick={()=>forceGo(navConfirm)} style={{flex:1.3,padding:12,borderRadius:11,background:C.ink,border:"none",color:C.surface,fontSize:12.5,fontWeight:500,cursor:"pointer",fontFamily:Fb}}>Salir (guardado)</button>
@@ -5976,7 +5976,7 @@ function MainApp({ authProfile, setAuthProfile, isGuest, onExitGuest }) {
               <div style={{width:54,height:54,borderRadius:"50%",margin:"0 auto 12px",background:C.brandWash,display:"flex",alignItems:"center",justifyContent:"center"}}>
                 <Logo size={26}/>
               </div>
-              <h3 style={{margin:"0 0 4px",fontSize:19,fontWeight:400,color:C.ink,fontFamily:Fs,letterSpacing:"-0.01em",textAlign:"center"}}>Creá tu cuenta</h3>
+              <h3 style={{margin:"0 0 4px",fontSize:19,fontWeight:400,color:C.ink,fontFamily:Fs,letterSpacing:"-0.01em",textAlign:"center"}}>Crea tu cuenta</h3>
               <p style={{margin:"0 0 16px",fontSize:12.5,color:C.text,fontFamily:Fb,fontWeight:400,lineHeight:1.5,textAlign:"center"}}>Solo necesitamos tu nombre y WhatsApp para {guestPromptFor}.</p>
 
               <div style={{display:"flex",flexDirection:"column",gap:10}}>
