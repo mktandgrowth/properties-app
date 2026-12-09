@@ -1066,7 +1066,9 @@ function IsidoraChat({ onClose, onApplyFilters }) {
         { label: "Hasta UF 3.000", value: 3000 },
         { label: "UF 3.000 – 6.000", value: 6000 },
         { label: "UF 6.000 – 10.000", value: 10000 },
-        { label: "Más de UF 10.000", value: 25000 },
+        // "Más de UF 10.000" no tiene tope: antes valía 25000 y se aplicaba como
+        // "Hasta UF 25.000", dejando fuera todo lo publicado sobre ese precio.
+        { label: "Más de UF 10.000", value: 0 },
         { label: "Sin límite", value: 0 },
       ],
     },
@@ -1093,7 +1095,9 @@ function IsidoraChat({ onClose, onApplyFilters }) {
       const summary = [
         a.tipo && `Tipo: ${a.tipo}`,
         a.comuna && `Comuna: ${a.comuna}`,
-        a.presupuesto ? `Hasta UF ${a.presupuesto.toLocaleString('es-CL')}` : "Sin límite de precio",
+        a.presupuesto
+          ? `Hasta UF ${a.presupuesto.toLocaleString('es-CL')}`
+          : (a.presupuesto_label && a.presupuesto_label !== "Sin límite" ? a.presupuesto_label : "Sin límite de precio"),
         a.beds ? `${a.beds}+ dormitorios` : "Cualquier cantidad de dorms",
       ].filter(Boolean).join(" · ");
       setTimeout(() => {
@@ -1204,7 +1208,7 @@ function IsidoraChat({ onClose, onApplyFilters }) {
         {!isDone && q && q.type !== "text" && (
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
             {q.options.map(opt => (
-              <button key={String(opt.value)} onClick={() => askNext(opt.label, [], step + 1, { [q.key]: opt.value }).then(() => {
+              <button key={opt.label} onClick={() => askNext(opt.label, [], step + 1, { [q.key]: opt.value, [q.key + "_label"]: opt.label }).then(() => {
                 const nq = questions[step + 1];
                 if (nq) setTimeout(() => pushIsi(nq.text), 500);
               })} style={{
@@ -1627,6 +1631,7 @@ function Feed({props,onTap,onOpenReel,applyPrefs,onPrefsApplied,loading,loadErro
     if (applyPrefs.tipo) setFType(applyPrefs.tipo);
     setFilters(f => ({
       ...f,
+      priceMin: "",
       priceMax: applyPrefs.presupuestoMax ? String(applyPrefs.presupuestoMax) : "",
       beds: applyPrefs.beds ? String(applyPrefs.beds) : "",
       currency: "UF",
@@ -4975,6 +4980,14 @@ function TopBarDesktop({active,go,onNotif,onOpenAsesor,onSearch}) {
         <button onClick={()=>onSearch&&onSearch()} title="Buscar propiedades" aria-label="Buscar propiedades" style={{width:34,height:34,borderRadius:"50%",background:"none",border:"none",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",color:C.text,flexShrink:0}}>
           <Icon name="search" size={18} color={C.text} stroke={1.7}/>
         </button>
+        {/* Reels y Guardados: en escritorio reemplazan a la barra inferior, que
+            tapaba el contenido. El perfil sigue en el avatar de abajo a la izquierda. */}
+        <button onClick={()=>go&&go("reels")} title="Ver reels" aria-label="Ver reels" style={{width:34,height:34,borderRadius:"50%",background:active==="reels"?"rgba(201,168,106,0.12)":"none",border:"none",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
+          <Icon name="reels" size={18} color={active==="reels"?C.brand:C.text} stroke={1.7}/>
+        </button>
+        <button onClick={()=>go&&go("saved")} title="Guardados" aria-label="Guardados" style={{width:34,height:34,borderRadius:"50%",background:active==="saved"?"rgba(201,168,106,0.12)":"none",border:"none",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
+          <Icon name="heart" size={18} color={active==="saved"?C.brand:C.text} stroke={1.7}/>
+        </button>
         <a href="https://c2cprops.com/vender" style={{color:C.text,padding:"7px 16px",borderRadius:999,fontSize:13,fontWeight:500,letterSpacing:"0.03em",textDecoration:"none",fontFamily:Fb}}>Publicar</a>
         <a href="https://c2cprops.com/tasar" style={{color:C.text,padding:"7px 16px",borderRadius:999,fontSize:13,fontWeight:500,letterSpacing:"0.03em",textDecoration:"none",fontFamily:Fb,whiteSpace:"nowrap"}}>Tasar tu propiedad</a>
         <button onClick={(e)=>{e.stopPropagation();setAiOpen(!aiOpen)}} style={{display:"inline-flex",alignItems:"center",gap:6,color:C.text,background:`rgba(201,168,106,0.08)`,border:`1px solid ${C.brand}40`,padding:"7px 14px",borderRadius:999,fontSize:13,fontWeight:500,letterSpacing:"0.03em",cursor:"pointer",fontFamily:Fb}}>
@@ -5253,7 +5266,9 @@ export default function App() {
       // Llegada desde "publicar" (vender.c2cprops.com) o link con ?guest=1:
       // entrar como invitado de inmediato, sin interponer el login.
       const qs = new URLSearchParams(window.location.search);
-      if (qs.get("guest") === "1" || qs.get("justPublished")) {
+      // Un link compartido (?prop=<id>) también entra directo: quien lo recibe
+      // casi nunca tiene cuenta y tiene que ver el aviso, no la pantalla de login.
+      if (qs.get("guest") === "1" || qs.get("justPublished") || qs.get("prop")) {
         window.localStorage.setItem("guest_mode", "1");
         return true;
       }
@@ -5367,10 +5382,13 @@ function MainApp({ authProfile, setAuthProfile, isGuest, onExitGuest }) {
   })();
   // ?prop=<id> → link directo a un aviso. Se lee al cargar para abrir la ficha
   // y se mantiene sincronizado con history.replaceState mientras esté abierta.
-  const initialPropId = (() => {
+  // Se captura UNA vez (useState): antes se releía de la URL en cada render, y como
+  // el efecto de más abajo borra ?prop= mientras no hay ficha abierta, para cuando
+  // llegaban los avisos de Supabase el id ya no estaba y el link abría el listado.
+  const [initialPropId] = useState(() => {
     try { return new URLSearchParams(window.location.search).get("prop") || null; }
     catch(e) { return null; }
-  })();
+  });
   // Owner ID viene de greatdeal-app (?owner=<uuid>) cuando publica sin login.
   // Lo guardamos en localStorage para que la app reconozca al vendedor sin auth
   // formal — todas las propiedades con ese owner_id son "suyas".
@@ -5509,12 +5527,28 @@ function MainApp({ authProfile, setAuthProfile, isGuest, onExitGuest }) {
   useEffect(() => {
     if (deepLinkDone.current || !initialPropId) return;
     const p = props.find(x => String(x.id) === String(initialPropId));
-    if (!p) return;
+    if (p) {
+      deepLinkDone.current = true;
+      setView({t:"d", p});
+      return;
+    }
+    // Todavía cargando, o falló la carga: se espera sin tocar la URL (al recargar
+    // el link sigue sirviendo).
+    if (loadingProps || loadError) return;
+    // Cargó todo y ese aviso no está (despublicado, vendido o link mal copiado):
+    // se avisa y recién ahí se limpia la URL.
     deepLinkDone.current = true;
-    setView({t:"d", p});
-  }, [props, initialPropId]);
+    showToast("Ese aviso ya no está disponible");
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("prop");
+      window.history.replaceState(window.history.state, "", url.toString());
+    } catch(e) {}
+  }, [props, initialPropId, loadingProps, loadError]);
   // Mientras haya una ficha abierta, la URL apunta a ese aviso (link compartible).
   useEffect(() => {
+    // Con un link directo todavía pendiente no se toca la URL (ver arriba).
+    if (initialPropId && !deepLinkDone.current) return;
     try {
       const url = new URL(window.location.href);
       if (view?.t === "d" && view.p?.id != null) url.searchParams.set("prop", String(view.p.id));
@@ -5753,7 +5787,9 @@ function MainApp({ authProfile, setAuthProfile, isGuest, onExitGuest }) {
         .mob-header { display: block; position: sticky; top: 0; z-index: 50; }
         .pc-only { display:none; }
         @media (min-width: 900px) {
-          .mob-nav { display:flex !important; }
+          /* En escritorio la barra inferior (430 px, fija) tapaba la ficha y los
+             reels destacados. Sus accesos viven ahora en la barra superior. */
+          .mob-nav { display:none !important; }
           .mob-header { display:none !important; }
           .pc-only, .pc-topbar { display:flex !important; }
           .main-app { max-width: none !important; margin: 0 !important; }
