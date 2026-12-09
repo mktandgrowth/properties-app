@@ -1061,16 +1061,11 @@ function IsidoraChat({ onClose, onApplyFilters }) {
     },
     {
       key: "presupuesto",
-      text: "¿Cuál es tu presupuesto máximo?",
-      options: [
-        { label: "Hasta UF 3.000", value: 3000 },
-        { label: "UF 3.000 – 6.000", value: 6000 },
-        { label: "UF 6.000 – 10.000", value: 10000 },
-        // "Más de UF 10.000" no tiene tope: antes valía 25000 y se aplicaba como
-        // "Hasta UF 25.000", dejando fuera todo lo publicado sobre ese precio.
-        { label: "Más de UF 10.000", value: 0 },
-        { label: "Sin límite", value: 0 },
-      ],
+      text: "¿Cuál es tu presupuesto máximo, en UF?",
+      // Sin tramos fijos: la persona escribe su tope ("Hasta UF ___") o elige
+      // "Sin límite". Los tramos antiguos llegaban a UF 10.000 y "Más de UF 10.000"
+      // se aplicaba como "Hasta UF 25.000", dejando fuera lo publicado sobre eso.
+      type: "monto",
     },
     {
       key: "beds",
@@ -1095,9 +1090,7 @@ function IsidoraChat({ onClose, onApplyFilters }) {
       const summary = [
         a.tipo && `Tipo: ${a.tipo}`,
         a.comuna && `Comuna: ${a.comuna}`,
-        a.presupuesto
-          ? `Hasta UF ${a.presupuesto.toLocaleString('es-CL')}`
-          : (a.presupuesto_label && a.presupuesto_label !== "Sin límite" ? a.presupuesto_label : "Sin límite de precio"),
+        a.presupuesto ? `Hasta UF ${fmtMiles(a.presupuesto)}` : "Sin límite de precio",
         a.beds ? `${a.beds}+ dormitorios` : "Cualquier cantidad de dorms",
       ].filter(Boolean).join(" · ");
       setTimeout(() => {
@@ -1205,10 +1198,10 @@ function IsidoraChat({ onClose, onApplyFilters }) {
         background: C.surface,
         borderTop: `1px solid ${C.line}`,
       }}>
-        {!isDone && q && q.type !== "text" && (
+        {!isDone && q && q.options && (
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
             {q.options.map(opt => (
-              <button key={opt.label} onClick={() => askNext(opt.label, [], step + 1, { [q.key]: opt.value, [q.key + "_label"]: opt.label }).then(() => {
+              <button key={opt.label} onClick={() => askNext(opt.label, [], step + 1, { [q.key]: opt.value }).then(() => {
                 const nq = questions[step + 1];
                 if (nq) setTimeout(() => pushIsi(nq.text), 500);
               })} style={{
@@ -1229,6 +1222,24 @@ function IsidoraChat({ onClose, onApplyFilters }) {
             });
           }} />
         )}
+        {!isDone && q && q.type === "monto" && (() => {
+          const responder = (texto, monto) => askNext(texto, [], step + 1, { [q.key]: monto }).then(() => {
+            const nq = questions[step + 1];
+            if (nq) setTimeout(() => pushIsi(nq.text), 500);
+          });
+          return (
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              <ChatMontoInput onSend={(n) => responder(`Hasta UF ${fmtMiles(n)}`, n)} />
+              <button onClick={() => responder("Sin límite", 0)} style={{
+                alignSelf: "flex-start",
+                padding: "8px 14px", borderRadius: 999,
+                background: C.brandWash, border: `1px solid ${C.line}`,
+                color: C.ink, fontSize: 12.5, fontWeight: 500,
+                fontFamily: Fb, cursor: "pointer",
+              }}>Sin límite</button>
+            </div>
+          );
+        })()}
         {isDone && (
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             <button onClick={onClose} style={{
@@ -1273,6 +1284,51 @@ function ChatTextInput({ placeholder, onSend }) {
         width: 40, height: 40, borderRadius: "50%",
         background: val.trim() ? C.brand : C.line,
         border: "none", cursor: val.trim() ? "pointer" : "default",
+        display: "flex", alignItems: "center", justifyContent: "center",
+        color: C.surface, fontSize: 16,
+      }}>→</button>
+    </div>
+  );
+}
+
+// 25000 → "25.000" (a mano: toLocaleString no agrupa igual en todos los navegadores)
+const fmtMiles = (n) => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+
+// Campo de presupuesto de Isidora: "Hasta UF ___". Solo números; los puntos de
+// miles se ponen solos mientras la persona escribe.
+function ChatMontoInput({ onSend }) {
+  const [val, setVal] = useState("");
+  const monto = parseInt(val.replace(/\D/g, ""), 10) || 0;
+  const enviar = () => { if (!monto) return; onSend(monto); setVal(""); };
+  return (
+    <div style={{ display: "flex", gap: 6 }}>
+      <label style={{
+        flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 6,
+        padding: "0 12px", borderRadius: 999,
+        background: C.brandWash, border: `1px solid ${C.line}`,
+      }}>
+        <span style={{ fontSize: 13, color: C.muted, fontFamily: Fb, whiteSpace: "nowrap" }}>Hasta UF</span>
+        <input
+          value={val}
+          inputMode="numeric"
+          aria-label="Presupuesto máximo en UF"
+          onChange={e => {
+            const d = e.target.value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 9);
+            setVal(d ? fmtMiles(d) : "");
+          }}
+          onKeyDown={e => { if (e.key === "Enter") enviar(); }}
+          placeholder="Ej: 25.000"
+          style={{
+            flex: 1, minWidth: 0, padding: "10px 0",
+            background: "transparent", border: "none",
+            color: C.ink, fontSize: 13, fontFamily: Fb, outline: "none",
+          }}
+        />
+      </label>
+      <button onClick={enviar} disabled={!monto} aria-label="Enviar presupuesto" style={{
+        width: 40, height: 40, borderRadius: "50%", flexShrink: 0,
+        background: monto ? C.brand : C.line,
+        border: "none", cursor: monto ? "pointer" : "default",
         display: "flex", alignItems: "center", justifyContent: "center",
         color: C.surface, fontSize: 16,
       }}>→</button>
