@@ -2149,9 +2149,16 @@ function Detail({p,back,onLike,onSave,onShare}) {
   const has4Takes = p.videoTakeFiles && Object.keys(p.videoTakeFiles).length > 0;
   return (
     <div style={{paddingBottom:92,background:C.bg}}>
-      <div style={{position:"relative",background:"#000",height:280,overflow:"hidden"}}>
+      {/* Con video, el cuadro es más alto y el video se ve ENTERO (contain). Antes era una
+          franja fija de 280 px con "cover": un reel vertical quedaba recortado y ampliado
+          (en escritorio se veía un trozo borroso en vez de la propiedad). Los costados se
+          rellenan con la portada difuminada. */}
+      <div style={{position:"relative",background:"#000",height:uploadedVideo?"min(72vh, 640px)":280,overflow:"hidden"}}>
         {uploadedVideo ? (
-          <video src={uploadedVideo} controls poster={p.img||undefined} playsInline style={{width:"100%",height:"100%",objectFit:"cover",display:"block",background:"#000"}}/>
+          <>
+            {p.img && <div aria-hidden="true" style={{position:"absolute",inset:0,backgroundImage:`url("${p.img}")`,backgroundSize:"cover",backgroundPosition:"center",filter:"blur(28px) brightness(0.4)",transform:"scale(1.2)"}}/>}
+            <video src={uploadedVideo} controls poster={p.img||undefined} playsInline style={{position:"relative",width:"100%",height:"100%",objectFit:"contain",display:"block",background:"transparent"}}/>
+          </>
         ) : has4Takes ? (
           <ReelPlayer takeFiles={p.videoTakeFiles||{}} takeOrder={p.takeOrder||[0,1,2,3]} takeSpeeds={p.takeSpeeds||[1,2,2,1]} takeDurations={p.takeDurations||[5,5,5,5]} title={p.reelTitle||""} subtitle={p.reelSubtitle||""} titleStyle={p.titleStyle||"editorial"} musicTrack={p.musicTrack||""} autoplay={false} height={280}/>
         ) : p.img ? (
@@ -2165,7 +2172,8 @@ function Detail({p,back,onLike,onSave,onShare}) {
         <button onClick={back} style={{position:"absolute",top:14,left:14,width:38,height:38,borderRadius:"50%",background:"rgba(252,251,248,0.95)",backdropFilter:"blur(10px)",border:"none",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",zIndex:10}}>
           <Icon name="chevronLeft" size={16} color={C.ink} stroke={1.8}/>
         </button>
-        <div style={{position:"absolute",bottom:14,left:14,display:"flex",gap:6,zIndex:10}}>
+        {/* Con el reproductor a la vista, abajo a la izquierda está su botón de play: las etiquetas suben. */}
+        <div style={{position:"absolute",...(uploadedVideo?{top:18,right:14}:{bottom:14,left:14}),display:"flex",gap:6,zIndex:10}}>
           {p.photos>0 && <span style={{background:"rgba(28,26,23,0.5)",backdropFilter:"blur(10px)",borderRadius:999,padding:"5px 11px",fontSize:10.5,color:C.surface,fontFamily:Fb,fontWeight:500,display:"inline-flex",alignItems:"center",gap:5}}>
             <Icon name="camera" size={11} color={C.surface} stroke={1.6}/>{p.photos}
           </span>}
