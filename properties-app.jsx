@@ -2153,7 +2153,7 @@ function Detail({p,back,onLike,onSave,onShare}) {
           franja fija de 280 px con "cover": un reel vertical quedaba recortado y ampliado
           (en escritorio se veía un trozo borroso en vez de la propiedad). Los costados se
           rellenan con la portada difuminada. */}
-      <div style={{position:"relative",background:"#000",height:uploadedVideo?"min(72vh, 640px)":280,overflow:"hidden"}}>
+      <div style={{position:"relative",background:"#000",height:uploadedVideo?"min(62vh, 600px)":280,overflow:"hidden"}}>
         {uploadedVideo ? (
           <>
             {p.img && <div aria-hidden="true" style={{position:"absolute",inset:0,backgroundImage:`url("${p.img}")`,backgroundSize:"cover",backgroundPosition:"center",filter:"blur(28px) brightness(0.4)",transform:"scale(1.2)"}}/>}
