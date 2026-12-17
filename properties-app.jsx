@@ -2083,7 +2083,7 @@ function Feed({props,onTap,onOpenReel,applyPrefs,onPrefsApplied,loading,loadErro
               </div>
 
               {/* Bottom overlay with price + info (editorial, minimal) */}
-              <div style={{position:"absolute",bottom:0,left:0,right:0,padding:big?"14px 12px 10px":"10px 8px 7px",background:"linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(0,0,0,0.75) 100%)",color:C.surface}}>
+              <div style={{position:"absolute",bottom:0,left:0,right:0,padding:big?"14px 12px 10px":"10px 8px 7px",background:"linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(0,0,0,0.55) 45%,rgba(0,0,0,0.85) 100%)",color:"#fff",textShadow:"0 1px 3px rgba(0,0,0,0.6)"}}>
                 <div style={{fontSize:big?9:8,fontWeight:500,fontFamily:Fb,letterSpacing:"0.1em",textTransform:"uppercase",opacity:0.85,marginBottom:2}}>{p.type}</div>
                 <div style={{fontSize:big?16:12,fontWeight:400,fontFamily:Fs,letterSpacing:"-0.01em",lineHeight:1.15}}>{p.cur} {fmt(p.price)}</div>
                 <div style={{fontSize:big?10:9,fontFamily:Fb,fontWeight:400,opacity:0.85,marginTop:1,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{publicLocation(p)}</div>
@@ -2128,7 +2128,7 @@ function Feed({props,onTap,onOpenReel,applyPrefs,onPrefsApplied,loading,loadErro
                 <div style={{position:"absolute",top:6,right:6,width:22,height:22,borderRadius:"50%",background:"rgba(0,0,0,0.45)",backdropFilter:"blur(6px)",display:"flex",alignItems:"center",justifyContent:"center"}}>
                   <Icon name="play" size={10} color={C.surface}/>
                 </div>
-                <div style={{position:"absolute",bottom:0,left:0,right:0,padding:"10px 9px 8px",background:"linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(0,0,0,0.8) 100%)",color:C.surface}}>
+                <div style={{position:"absolute",bottom:0,left:0,right:0,padding:"10px 9px 8px",background:"linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(0,0,0,0.8) 100%)",color:"#fff",textShadow:"0 1px 3px rgba(0,0,0,0.6)"}}>
                   <div style={{fontSize:11,fontWeight:500,fontFamily:Fs,letterSpacing:"-0.01em"}}>{p.cur} {fmt(p.price)}</div>
                   <div style={{fontSize:9,fontFamily:Fb,fontWeight:400,opacity:0.85,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{publicLocation(p)}</div>
                 </div>
@@ -2174,11 +2174,11 @@ function Detail({p,back,onLike,onSave,onShare}) {
         </button>
         {/* Con el reproductor a la vista, abajo a la izquierda está su botón de play: las etiquetas suben. */}
         <div style={{position:"absolute",...(uploadedVideo?{top:18,right:14}:{bottom:14,left:14}),display:"flex",gap:6,zIndex:10}}>
-          {p.photos>0 && <span style={{background:"rgba(28,26,23,0.5)",backdropFilter:"blur(10px)",borderRadius:999,padding:"5px 11px",fontSize:10.5,color:C.surface,fontFamily:Fb,fontWeight:500,display:"inline-flex",alignItems:"center",gap:5}}>
-            <Icon name="camera" size={11} color={C.surface} stroke={1.6}/>{p.photos}
+          {p.photos>0 && <span style={{background:"rgba(28,26,23,0.5)",backdropFilter:"blur(10px)",borderRadius:999,padding:"5px 11px",fontSize:10.5,color:"#fff",fontFamily:Fb,fontWeight:500,display:"inline-flex",alignItems:"center",gap:5}}>
+            <Icon name="camera" size={11} color="#fff" stroke={1.6}/>{p.photos}
           </span>}
-          {p.hasVideo&&<span style={{background:"rgba(28,26,23,0.5)",backdropFilter:"blur(10px)",borderRadius:999,padding:"5px 11px",fontSize:10.5,color:C.surface,fontFamily:Fb,fontWeight:500,display:"inline-flex",alignItems:"center",gap:5}}>
-            <Icon name="video" size={11} color={C.surface} stroke={1.6}/>Video
+          {p.hasVideo&&<span style={{background:"rgba(28,26,23,0.5)",backdropFilter:"blur(10px)",borderRadius:999,padding:"5px 11px",fontSize:10.5,color:"#fff",fontFamily:Fb,fontWeight:500,display:"inline-flex",alignItems:"center",gap:5}}>
+            <Icon name="video" size={11} color="#fff" stroke={1.6}/>Video
           </span>}
         </div>
       </div>
