@@ -322,6 +322,26 @@ const AMENITIES = [
   { k:"gimnasio", l:"Gimnasio", icon:"gym" },
 ];
 
+// Nombre legible de una característica guardada por su clave ("sala_estar" → "Sala de estar").
+// Busca en los catálogos por tipo y en el catálogo base; si no está, limpia la clave.
+function amenityLabel(k) {
+  if (!k) return "";
+  const cats = (typeof FILTER_CATALOGS === "object" && FILTER_CATALOGS) ? Object.values(FILTER_CATALOGS) : [];
+  for (const c of cats) { const d = (c.amenities||[]).find(a=>a.k===k); if (d) return d.l; }
+  const d = AMENITIES.find(a=>a.k===k); if (d) return d.l;
+  const t = String(k).replace(/_/g," ").trim();
+  return t.charAt(0).toUpperCase()+t.slice(1);
+}
+
+// Texto de un rango de precio: "Hasta UF 30.000", "Desde UF 10.000" o "UF 10.000 – 20.000".
+function priceRangeLabel(f) {
+  const cur = f.currency === "CLP" ? "$" : "UF ";
+  const n = v => Number(v).toLocaleString("es-CL");
+  if (f.priceMin && f.priceMax) return `${cur}${n(f.priceMin)} – ${n(f.priceMax)}`;
+  if (f.priceMax) return `Hasta ${cur}${n(f.priceMax)}`;
+  return `Desde ${cur}${n(f.priceMin)}`;
+}
+
 // Format precios — siempre número completo con puntos (no más "25K")
 const fmt = n => (n||0).toLocaleString("es-CL");
 
@@ -536,6 +556,46 @@ function useGoogleMaps() {
     return startPolling();
   }, []);
   return loaded;
+}
+
+// Google llama a window.gm_authFailure cuando rechaza la clave (inválida, dominio no
+// autorizado o proyecto sin facturación). En ese caso el mapa muestra un cartel de error
+// de Google encima: preferimos esconder el acceso al mapa.
+let __gmapsFailed = false;
+const __gmapsFailListeners = new Set();
+if (typeof window !== "undefined") {
+  const prev = window.gm_authFailure;
+  window.gm_authFailure = () => {
+    __gmapsFailed = true;
+    __gmapsFailListeners.forEach(fn => { try { fn(true); } catch (e) {} });
+    if (typeof prev === "function") prev();
+  };
+}
+function __markGmapsFailed() {
+  if (__gmapsFailed) return;
+  __gmapsFailed = true;
+  __gmapsFailListeners.forEach(fn => { try { fn(true); } catch (e) {} });
+}
+// El rechazo por proyecto sin facturación (BillingNotEnabledMapError) no pasa por
+// gm_authFailure: Google solo pinta su cartel dentro del mapa. Lo detectamos ahí.
+function watchMapError(el) {
+  if (!el) return () => {};
+  let n = 0;
+  const t = setInterval(() => {
+    n++;
+    if (el.querySelector(".dismissButton, .gm-err-container")) { __markGmapsFailed(); clearInterval(t); }
+    else if (n > 40) clearInterval(t); // 10 s
+  }, 250);
+  return () => clearInterval(t);
+}
+function useGoogleMapsFailed() {
+  const [failed, setFailed] = useState(__gmapsFailed);
+  useEffect(() => {
+    __gmapsFailListeners.add(setFailed);
+    if (__gmapsFailed) setFailed(true);
+    return () => { __gmapsFailListeners.delete(setFailed); };
+  }, []);
+  return failed;
 }
 
 // Custom map styling that matches our editorial brand palette
@@ -830,6 +890,7 @@ function PropertiesMap({ properties = [], onSelectProperty, height = 380 }) {
       maxZoom: 15, // sin zoom de calle: el punto es aproximado
     });
     mapRef.current = map;
+    return watchMapError(ref.current);
   }, [loaded]);
 
   // Refresh markers when properties change
@@ -1677,6 +1738,9 @@ function Feed({props,onTap,onOpenReel,applyPrefs,onPrefsApplied,loading,loadErro
   const [mapInfo,setMapInfo]=useState(false);
   const [filters,setFilters]=useState(initialFilters());
   const [draft,setDraft]=useState(initialFilters());
+  const mapsFailed = useGoogleMapsFailed();
+  const mapAvailable = !mapsFailed && props.some(p => typeof p.lat === "number" && typeof p.lng === "number");
+  useEffect(() => { if (!mapAvailable) setMapInfo(false); }, [mapAvailable]);
 
   // Preferencias que llegan desde el chat de Isidora. El estado de los filtros
   // vive acá adentro, así que MainApp las pasa como prop y las aplicamos con un
@@ -1704,9 +1768,7 @@ function Feed({props,onTap,onOpenReel,applyPrefs,onPrefsApplied,loading,loadErro
   // Price summary for quick button display
   const priceSummary = (() => {
     if (!filters.priceMin && !filters.priceMax) return "Cualquier";
-    const lo = filters.priceMin ? Number(filters.priceMin).toLocaleString("es-CL") : "0";
-    const hi = filters.priceMax ? Number(filters.priceMax).toLocaleString("es-CL") : "∞";
-    return `${filters.currency} ${lo}–${hi}`;
+    return priceRangeLabel(filters);
   })();
 
   // Open sheet → init draft from current filters
@@ -1802,9 +1864,7 @@ function Feed({props,onTap,onOpenReel,applyPrefs,onPrefsApplied,loading,loadErro
   // Build active chips
   const activeChips = [];
   if(filters.priceMin||filters.priceMax){
-    const lo = filters.priceMin?Number(filters.priceMin).toLocaleString("es-CL"):"0";
-    const hi = filters.priceMax?Number(filters.priceMax).toLocaleString("es-CL"):"∞";
-    activeChips.push({key:"price",label:`${filters.currency} ${lo}–${hi}`});
+    activeChips.push({key:"price",label:priceRangeLabel(filters)});
   }
   if(filters.beds) activeChips.push({key:"beds",label:`${filters.beds}+ dorm.`});
   if(filters.baths) activeChips.push({key:"baths",label:`${filters.baths}+ baños`});
@@ -1902,13 +1962,13 @@ function Feed({props,onTap,onOpenReel,applyPrefs,onPrefsApplied,loading,loadErro
             </span>
           </button>
 
-          {/* Mapa */}
-          <button onClick={()=>setMapInfo(true)} style={{padding:"12px 14px",borderRadius:12,background:C.surface,border:`1px solid ${C.line}`,cursor:"pointer",display:"flex",flexDirection:"column",alignItems:"flex-start",gap:3,fontFamily:Fb,textAlign:"left"}}>
+          {/* Mapa — oculto mientras no haya avisos con coordenadas o Google Maps rechace la clave */}
+          {mapAvailable && <button onClick={()=>setMapInfo(true)} style={{padding:"12px 14px",borderRadius:12,background:C.surface,border:`1px solid ${C.line}`,cursor:"pointer",display:"flex",flexDirection:"column",alignItems:"flex-start",gap:3,fontFamily:Fb,textAlign:"left"}}>
             <span style={{fontSize:9,color:C.muted,fontWeight:600,letterSpacing:"0.1em",textTransform:"uppercase"}}>Mapa</span>
             <span style={{display:"flex",alignItems:"center",gap:6,fontSize:13.5,fontWeight:500,color:C.ink}}>
               <Icon name="pin" size={16} color={C.ink} stroke={1.6}/>Buscar zona
             </span>
-          </button>
+          </button>}
         </div>
 
         {/* Row 3 — Filtros avanzados + Active chips */}
@@ -1921,7 +1981,7 @@ function Feed({props,onTap,onOpenReel,applyPrefs,onPrefsApplied,loading,loadErro
         </div>
 
         {/* Active filter chips */}
-        {activeChips.length>0 && (
+        {(activeChips.length>0 || !!fType || !!q) && (
           <div style={{display:"flex",gap:6,marginTop:9,overflowX:"auto",scrollbarWidth:"none",paddingBottom:2,flexWrap:"wrap"}}>
             {activeChips.map(c=>(
               <button key={c.key} onClick={c.onClear||(()=>clearOne(c.key))} style={{flexShrink:0,padding:"5px 10px 5px 12px",borderRadius:999,background:C.brandWash,border:`1px solid ${C.brand}30`,color:C.brand,fontSize:10.5,fontWeight:500,cursor:"pointer",fontFamily:Fb,display:"inline-flex",alignItems:"center",gap:6,whiteSpace:"nowrap"}}>
@@ -1929,7 +1989,7 @@ function Feed({props,onTap,onOpenReel,applyPrefs,onPrefsApplied,loading,loadErro
                 <Icon name="close" size={10} color={C.brand} stroke={2}/>
               </button>
             ))}
-            <button onClick={()=>setFilters(initialFilters())} style={{flexShrink:0,padding:"5px 10px",borderRadius:999,background:"transparent",border:"none",color:C.muted,fontSize:10.5,fontWeight:500,cursor:"pointer",fontFamily:Fb,letterSpacing:"0.04em"}}>Limpiar todo</button>
+            <button onClick={()=>{setFilters({...initialFilters(),operacion:filters.operacion});setFType("");setQ("");}} style={{flexShrink:0,padding:"5px 10px",borderRadius:999,background:"transparent",border:"none",color:C.muted,fontSize:10.5,fontWeight:500,cursor:"pointer",fontFamily:Fb,letterSpacing:"0.04em"}}>Limpiar todo</button>
           </div>
         )}
       </div>
@@ -1969,7 +2029,7 @@ function Feed({props,onTap,onOpenReel,applyPrefs,onPrefsApplied,loading,loadErro
             <div style={{padding:"14px 18px 10px",borderBottom:`1px solid ${C.lineSoft}`,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
               <div>
                 <h3 style={{margin:0,fontSize:16,fontWeight:500,color:C.ink,fontFamily:Fb}}>Propiedades en el mapa</h3>
-                <p style={{margin:"1px 0 0",fontSize:11,color:C.muted,fontFamily:Fb,fontWeight:400}}>{filtered.length} matching · toca un pin para ver la propiedad</p>
+                <p style={{margin:"1px 0 0",fontSize:11,color:C.muted,fontFamily:Fb,fontWeight:400}}>{filtered.length===1?"1 propiedad":`${filtered.length} propiedades`} · toca un pin para ver la propiedad</p>
               </div>
               <button onClick={()=>setMapInfo(false)} style={{width:32,height:32,borderRadius:"50%",background:"transparent",border:"none",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"}}><Icon name="close" size={17} color={C.ink} stroke={1.7}/></button>
             </div>
@@ -1986,7 +2046,7 @@ function Feed({props,onTap,onOpenReel,applyPrefs,onPrefsApplied,loading,loadErro
       {/* Precio quick-filter modal */}
       {priceMenu && (() => {
         const presets = filters.currency === "UF"
-          ? [{label:"Hasta UF 3.000",min:"",max:"3000"},{label:"UF 3.000 – 6.000",min:"3000",max:"6000"},{label:"UF 6.000 – 10.000",min:"6000",max:"10000"},{label:"Más de UF 10.000",min:"10000",max:""}]
+          ? [{label:"Hasta UF 5.000",min:"",max:"5000"},{label:"UF 5.000 – 10.000",min:"5000",max:"10000"},{label:"UF 10.000 – 20.000",min:"10000",max:"20000"},{label:"Más de UF 20.000",min:"20000",max:""}]
           : [{label:"Hasta $120M",min:"",max:"120000000"},{label:"$120M – $250M",min:"120000000",max:"250000000"},{label:"$250M – $400M",min:"250000000",max:"400000000"},{label:"Más de $400M",min:"400000000",max:""}];
         return (
           <div onClick={()=>setPriceMenu(false)} style={{position:"fixed",inset:0,zIndex:300,background:"rgba(28,26,23,0.5)",display:"flex",alignItems:"flex-end",justifyContent:"center"}}>
@@ -2170,7 +2230,7 @@ function Detail({p,back,onLike,onSave,onShare}) {
           </div>
         )}
         <button onClick={back} style={{position:"absolute",top:14,left:14,width:38,height:38,borderRadius:"50%",background:"rgba(252,251,248,0.95)",backdropFilter:"blur(10px)",border:"none",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",zIndex:10}}>
-          <Icon name="chevronLeft" size={16} color={C.ink} stroke={1.8}/>
+          <Icon name="chevronLeft" size={16} color="#131316" stroke={2}/>
         </button>
         {/* Con el reproductor a la vista, abajo a la izquierda está su botón de play: las etiquetas suben. */}
         <div style={{position:"absolute",...(uploadedVideo?{top:18,right:14}:{bottom:14,left:14}),display:"flex",gap:6,zIndex:10}}>
@@ -2183,7 +2243,7 @@ function Detail({p,back,onLike,onSave,onShare}) {
         </div>
       </div>
       <div style={{padding:"20px 18px 0"}}>
-        <span style={{fontSize:10,color:C.brand,fontWeight:500,fontFamily:Fb,textTransform:"uppercase",letterSpacing:"0.12em"}}>{p.type} en venta</span>
+        <span style={{fontSize:10,color:C.brand,fontWeight:500,fontFamily:Fb,textTransform:"uppercase",letterSpacing:"0.12em"}}>{p.type} en {p.operacion==="arriendo"?"arriendo":"venta"}</span>
         <h2 style={{margin:"8px 0 4px",fontSize:24,fontWeight:400,color:C.ink,fontFamily:Fs,lineHeight:1.2,letterSpacing:"-0.01em"}}>{p.title}</h2>
         <div style={{fontSize:30,fontWeight:400,color:C.ink,fontFamily:Fs,margin:"10px 0 4px",letterSpacing:"-0.02em"}}>{p.cur} <span style={{fontWeight:500}}>{p.price.toLocaleString("es-CL")}</span></div>
         <div style={{display:"inline-flex",alignItems:"center",gap:5,fontSize:12,color:C.muted,fontFamily:Fb,fontWeight:400,margin:"0 0 16px"}}>
@@ -2203,12 +2263,22 @@ function Detail({p,back,onLike,onSave,onShare}) {
           <div style={{textAlign:"center",flex:1}}>
             <div style={{display:"flex",justifyContent:"center",marginBottom:4}}><Icon name="ruler" size={17} color={C.brand} stroke={1.5}/></div>
             <div style={{fontSize:18,fontWeight:400,color:C.ink,fontFamily:Fs}}>{p.area}</div>
-            <div style={{fontSize:10,color:C.muted,fontFamily:Fb,fontWeight:400,letterSpacing:"0.06em",textTransform:"uppercase"}}>m²</div>
+            <div style={{fontSize:10,color:C.muted,fontFamily:Fb,fontWeight:400,letterSpacing:"0.06em",textTransform:"uppercase"}}>m² útiles</div>
           </div>
+          {p.areaTerreno>0&&<div style={{textAlign:"center",flex:1}}>
+            <div style={{display:"flex",justifyContent:"center",marginBottom:4}}><Icon name="tree" size={17} color={C.brand} stroke={1.5}/></div>
+            <div style={{fontSize:18,fontWeight:400,color:C.ink,fontFamily:Fs}}>{fmt(p.areaTerreno)}</div>
+            <div style={{fontSize:10,color:C.muted,fontFamily:Fb,fontWeight:400,letterSpacing:"0.06em",textTransform:"uppercase"}}>m² terreno</div>
+          </div>}
+          {p.parks>0&&<div style={{textAlign:"center",flex:1}}>
+            <div style={{display:"flex",justifyContent:"center",marginBottom:4}}><Icon name="car" size={17} color={C.brand} stroke={1.5}/></div>
+            <div style={{fontSize:18,fontWeight:400,color:C.ink,fontFamily:Fs}}>{p.parks}</div>
+            <div style={{fontSize:10,color:C.muted,fontFamily:Fb,fontWeight:400,letterSpacing:"0.06em",textTransform:"uppercase"}}>Estac.</div>
+          </div>}
         </div>
         <p style={{fontSize:13.5,color:C.text,lineHeight:1.65,fontFamily:Fb,fontWeight:400,margin:"0 0 16px"}}>{p.desc}</p>
         <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:18}}>
-          {p.tags.map(t=><span key={t} style={{fontSize:10.5,padding:"5px 12px",borderRadius:999,background:"transparent",border:`1px solid ${C.line}`,color:C.text,fontFamily:Fb,fontWeight:400}}>{t}</span>)}
+          {(p.amenities&&p.amenities.length?p.amenities:p.tags||[]).map(t=><span key={t} title={amenityLabel(t)} style={{fontSize:10.5,padding:"5px 12px",borderRadius:999,background:"transparent",border:`1px solid ${C.line}`,color:C.text,fontFamily:Fb,fontWeight:400}}>{amenityLabel(t)}</span>)}
         </div>
         {(() => {
           // Mapa público: círculo aproximado, nunca el pin de la dirección.
@@ -2462,8 +2532,8 @@ function Reels({props,onLike,onSave,onOpen,onChat,onShare,startPropId,onSearch})
       {/* La pantalla de reels es fullscreen y no monta el Header, así que sin
           esto la búsqueda quedaba inalcanzable desde el tab Comprar. */}
       <button onClick={()=>onSearch&&onSearch()} title="Buscar propiedades" aria-label="Buscar propiedades"
-        style={{position:"absolute",top:"calc(12px + env(safe-area-inset-top,0px))",right:12,zIndex:60,width:38,height:38,borderRadius:"50%",background:"rgba(0,0,0,0.42)",backdropFilter:"blur(8px)",border:"none",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"}}>
-        <Icon name="search" size={18} color={C.surface} stroke={1.8}/>
+        style={{position:"absolute",top:"calc(19px + env(safe-area-inset-top,0px))",left:14,zIndex:60,width:38,height:38,borderRadius:"50%",background:"rgba(0,0,0,0.55)",backdropFilter:"blur(8px)",border:"1px solid rgba(255,255,255,0.25)",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"}}>
+        <Icon name="search" size={18} color="#fff" stroke={1.8}/>
       </button>
       <style>{`
         @keyframes reelInfoIn { 0%{opacity:0;transform:translateY(20px)} 100%{opacity:1;transform:translateY(0)} }
@@ -5952,6 +6022,7 @@ function MainApp({ authProfile, setAuthProfile, isGuest, onExitGuest }) {
             // Objeto nuevo en cada llamada para que el efecto del Feed vuelva a correr.
             setFeedPrefs({...prefs});
             setTab("feed");
+            setView(null); // si el chat se abrió desde una ficha, hay que salir de ella para ver el resultado
           }}
         />}
         <UserCornerBadge me={me} onClick={()=>go("profile")} />
